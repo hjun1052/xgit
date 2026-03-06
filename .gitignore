@@ -1,0 +1,8 @@
+xgit
+*.exe
+*.out
+coverage.out
+coverage-workflow.out
+dist/
+.DS_Store
+.omx/

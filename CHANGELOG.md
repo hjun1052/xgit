@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Placeholder for upcoming changes.
+
+## [0.1.0] - 2026-03-06
+
+### Added
+- Core AI Git workflows:
+  - `xgit merge` (AI-assisted conflict resolution with scope guardrails)
+  - `xgit hist-debug` (bisect + AI regression analysis)
+  - `xgit review`, `xgit enhance`, `xgit commit`, `xgit explain`
+- Automation workflows:
+  - `xgit test-fix`, `xgit auto`, `xgit doc`
+- Branch/refactor workflows:
+  - `xgit rebase --auto-resolve`
+  - `xgit safe-refactor`
+  - `xgit pr-split`
+  - `xgit deadcode`
+- Alias system:
+  - `xgit alias set/list/remove`
+- Multi-provider adapter:
+  - API providers (OpenAI, Claude, Ollama)
+  - CLI wrapper provider (`codex-cli`)
+  - Mock provider for deterministic testing
+- Cross-platform installers:
+  - `scripts/install.sh` (macOS/Linux)
+  - `scripts/install.ps1` (Windows)
+- Release packaging via GoReleaser for:
+  - macOS, Linux, Windows
+  - amd64, arm64
+- End-to-end guardrail scripts:
+  - `scripts/e2e_smoke.sh`
+  - `scripts/e2e_guardrails.sh`
+
+### Changed
+- Improved interactive UX with progress spinner and clearer step-by-step status logs.
+- Hardened patch application pipeline:
+  - stronger validation
+  - safer fallback behavior
+  - explicit out-of-scope conflict protection for merge/rebase apply flows
+
+### Fixed
+- Unified diff parser now preserves blank context lines in patch preparation.
+- Improved prompt/approval stdin handling for repeated interactive prompts.
+- Better error propagation for PR split branch/apply/commit failure paths.
+
