@@ -228,6 +228,13 @@ xgit config set allow-shell off
 xgit config set prompt-redaction on
 ```
 
+## Known limitations (v0.1.0 beta)
+
+- Best validated on macOS/Linux. Windows support is included, but deep real-world validation is still ongoing.
+- AI output quality depends on provider/model and prompt context budget.
+- Very large/binary-heavy repositories may require narrower command scope for best results.
+- `xgit` always prefers safe fallback over risky auto-edits when confidence is low.
+
 ## Comparison with alternatives
 
 | Tool | What it does well | Limits | Where xgit fits |
