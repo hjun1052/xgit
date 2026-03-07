@@ -1,4 +1,4 @@
-xgit
+/xgit
 *.exe
 *.out
 coverage.out

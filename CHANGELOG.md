@@ -10,6 +10,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 - Placeholder for upcoming changes.
 
+## [0.1.1] - 2026-03-07
+
+### Fixed
+- Packaging/release fix: track `cmd/xgit` source in git by narrowing `.gitignore` from `xgit` to `/xgit`.
+- This unblocks GoReleaser builds that require `./cmd/xgit` in CI.
+
 ## [0.1.0] - 2026-03-06
 
 ### Added
@@ -51,4 +57,3 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Unified diff parser now preserves blank context lines in patch preparation.
 - Improved prompt/approval stdin handling for repeated interactive prompts.
 - Better error propagation for PR split branch/apply/commit failure paths.
-
