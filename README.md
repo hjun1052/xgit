@@ -1,4 +1,5 @@
 # xgit
+<img width="300" height="auto" alt="Twitter header - 1" src="https://github.com/user-attachments/assets/fc4a4111-a199-46be-8804-0d818f790ec4" />
 
 [![CI](https://github.com/hjun1052/xgit/actions/workflows/ci.yml/badge.svg)](https://github.com/hjun1052/xgit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
