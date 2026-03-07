@@ -31,16 +31,3 @@ checksum:
 
 release:
   draft: true
-
-homebrew_casks:
-  - name: xgit
-    repository:
-      owner: hjun1052
-      name: homebrew-xgit
-    homepage: https://github.com/hjun1052/xgit
-    description: AI-powered CLI layer on top of Git
-    license: MIT
-    binary: xgit
-    commit_author:
-      name: xgit-bot
-      email: bot@example.com

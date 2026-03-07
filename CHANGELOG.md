@@ -10,6 +10,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 - Placeholder for upcoming changes.
 
+## [0.1.2] - 2026-03-07
+
+### Fixed
+- Release pipeline fix: removed Homebrew cask publishing from GoReleaser config until tap repo is provisioned.
+- Prevents GitHub Actions release failures caused by missing `hjun1052/homebrew-xgit`.
+
 ## [0.1.1] - 2026-03-07
 
 ### Fixed
