@@ -105,7 +105,7 @@ func newInitCommand() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&provider, "provider", "", "Default provider (openai|claude|codex-cli|ollama|mock)")
+	cmd.Flags().StringVar(&provider, "provider", "", "Default provider (openai|claude|codex-cli|ollama)")
 	cmd.Flags().StringVar(&model, "model", "", "Default model")
 	cmd.Flags().StringVar(&approval, "approval", "", "Approval mode (manual|auto)")
 	cmd.Flags().StringVar(&validation, "validation", "", "Validation mode (auto-detect|off)")

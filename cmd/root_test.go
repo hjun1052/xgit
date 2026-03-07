@@ -53,9 +53,20 @@ func TestNewRootCommandRegistersCoreCommandsAndFlags(t *testing.T) {
 
 	if f := root.PersistentFlags().Lookup("provider"); f == nil {
 		t.Fatalf("expected persistent provider flag")
+	} else {
+		if strings.Contains(f.Usage, "mock") {
+			t.Fatalf("expected provider help to hide mock provider, got usage=%q", f.Usage)
+		}
 	}
 	if f := root.PersistentFlags().Lookup("model"); f == nil {
 		t.Fatalf("expected persistent model flag")
+	}
+	if f := newInitCommand().Flags().Lookup("provider"); f == nil {
+		t.Fatalf("expected init --provider flag")
+	} else {
+		if strings.Contains(f.Usage, "mock") {
+			t.Fatalf("expected init provider help to hide mock provider, got usage=%q", f.Usage)
+		}
 	}
 	if !strings.Contains(root.HelpTemplate(), "Examples:") {
 		t.Fatalf("expected examples in help template")

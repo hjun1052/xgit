@@ -9,7 +9,7 @@ func NewRootCommand() *cobra.Command {
 		Long:  "xgit is an AI-powered CLI layer that orchestrates git workflows with model adapters.",
 	}
 
-	root.PersistentFlags().String("provider", "", "Model provider override for this command (openai|claude|codex-cli|ollama|mock)")
+	root.PersistentFlags().String("provider", "", "Model provider override for this command (openai|claude|codex-cli|ollama)")
 	root.PersistentFlags().String("model", "", "Model override for this command")
 
 	root.AddCommand(
