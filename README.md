@@ -138,8 +138,10 @@ In short: **xgit is not a new VCS**. It is a practical AI layer over the Git you
 - **Commit/review productivity**
   - `xgit commit`: generate high-quality commit messages from diffs
   - `xgit review`: structured risk-focused diff review
+  - `xgit compare`: compare any two revisions/ranges with an AI summary
   - `xgit enhance`: low-risk refactor suggestions from current changes
   - `xgit explain history`: summarize commit timeline, turning points, and hotspots
+  - `xgit do-git`: turn natural-language Git goals into a recommended command set
 
 - **Automation helpers**
   - `xgit test-fix`: propose and validate fixes for failing tests
@@ -185,11 +187,17 @@ xgit commit
 # Review current branch changes vs main
 xgit review --base main
 
+# Compare two revisions with a semantic summary
+xgit compare main HEAD
+
 # Suggest improvements on current diff
 xgit enhance --focus readability
 
 # Explain recent branch history
 xgit explain history main..HEAD --limit 40
+
+# Ask xgit which Git commands to run
+xgit do-git compare my branch with main before I merge
 ```
 
 ### 3) High-impact workflows

@@ -119,6 +119,20 @@ func Add(a, b int) int {
 		t.Fatalf("expected history explanation output, got %q", historyOut)
 	}
 
+	compareOut := captureStdout(t, func() {
+		if err := RunCompare(context.Background(), cfg, CompareOptions{
+			Left:    "HEAD~1",
+			Right:   "HEAD",
+			Format:  "md",
+			Runtime: RuntimeOptions{Provider: "mock"},
+		}); err != nil {
+			t.Fatalf("RunCompare: %v", err)
+		}
+	})
+	if !strings.Contains(compareOut, "Summary:") {
+		t.Fatalf("expected compare output, got %q", compareOut)
+	}
+
 	fileOut := captureStdout(t, func() {
 		if err := RunExplainFile(context.Background(), cfg, ExplainFileOptions{
 			Path:    "calc.go",
@@ -147,6 +161,18 @@ func Add(a, b int) int {
 	})
 	if err == nil || !strings.Contains(err.Error(), "binary/non-text file") {
 		t.Fatalf("expected binary-file explain error, got %v", err)
+	}
+
+	doGitOut := captureStdout(t, func() {
+		if err := RunDoGit(context.Background(), cfg, DoGitOptions{
+			Goal:    "compare my branch with main and inspect the risky files first",
+			Runtime: RuntimeOptions{Provider: "mock"},
+		}); err != nil {
+			t.Fatalf("RunDoGit: %v", err)
+		}
+	})
+	if !strings.Contains(doGitOut, "Recommended command set:") {
+		t.Fatalf("expected do-git output, got %q", doGitOut)
 	}
 }
 

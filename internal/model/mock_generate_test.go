@@ -15,6 +15,7 @@ func TestMockProviderGenerateTaskVariants(t *testing.T) {
 	}{
 		{task: "commit-message", wantSub: "chore: mock generated commit message"},
 		{task: "review", wantSub: "Risk score: low"},
+		{task: "compare", wantSub: "Mock comparison"},
 		{task: "enhance", wantSub: "Improvement ideas:"},
 		{task: "safe-refactor", wantSub: "diff --git a/README.md"},
 		{task: "hist-debug", wantSub: "Root cause appears"},
@@ -22,6 +23,7 @@ func TestMockProviderGenerateTaskVariants(t *testing.T) {
 		{task: "pr-split", wantSub: `"summary":"mock split plan"`},
 		{task: "explain-history", wantSub: "Timeline summary:"},
 		{task: "doc", wantSub: "# Mock README"},
+		{task: "do-git", wantSub: "Recommended command set:"},
 		{task: "unknown-task", wantSub: "mock response for task=unknown-task"},
 	}
 	for _, tc := range tests {

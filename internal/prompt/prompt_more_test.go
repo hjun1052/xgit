@@ -21,6 +21,14 @@ func TestCommitAndReviewPrompts(t *testing.T) {
 	if !strings.Contains(user, "Risk score") || !strings.Contains(user, "Output format: md") {
 		t.Fatalf("unexpected review user prompt: %s", user)
 	}
+
+	system, user = ComparePrompt("main vs HEAD", "diff --git a/a.go b/a.go", "json")
+	if !strings.Contains(system, "compare git revisions") {
+		t.Fatalf("unexpected compare system prompt: %s", system)
+	}
+	if !strings.Contains(user, "Scope: main vs HEAD") || !strings.Contains(user, "Output format: json") {
+		t.Fatalf("unexpected compare user prompt: %s", user)
+	}
 }
 
 func TestExplainFamilyPrompts(t *testing.T) {
@@ -80,5 +88,16 @@ func TestAutomationPrompts(t *testing.T) {
 	}
 	if !strings.Contains(user, "a.go, b.go") {
 		t.Fatalf("expected fallback files in patch-repair prompt")
+	}
+
+	system, user = DoGitPrompt("compare my branch with main", "Repository context:\n- clean")
+	if !strings.Contains(system, "natural-language Git goals") {
+		t.Fatalf("unexpected do-git system prompt: %s", system)
+	}
+	if !strings.Contains(user, "Goal:\ncompare my branch with main") {
+		t.Fatalf("expected goal in do-git prompt")
+	}
+	if !strings.Contains(user, "preferred comparison base") || !strings.Contains(user, "Do not assume remote refs") {
+		t.Fatalf("expected remote-aware do-git rules, got %s", user)
 	}
 }

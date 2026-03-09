@@ -7,8 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-03-10
+
 ### Added
-- Placeholder for upcoming changes.
+- `xgit compare` for AI-assisted revision/range comparison summaries.
+- `xgit do-git` for recommending Git command sets from natural-language goals.
+
+### Fixed
+- Improved `xgit do-git` recommendations so repositories without remotes prefer local bases like `main` instead of assuming `origin/main`.
 
 ## [0.1.2] - 2026-03-07
 

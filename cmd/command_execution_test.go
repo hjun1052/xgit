@@ -35,11 +35,16 @@ func TestAdditionalCommandsReachRunE(t *testing.T) {
 	if _, err := execRoot("sync", "--write-report=false"); err != nil {
 		t.Fatalf("expected sync command to work outside git repo, got %v", err)
 	}
+	doGitOut := mustExecRoot(t, "do-git", "show", "me", "the", "commands", "to", "compare", "my", "branch", "with", "main", "--provider", "mock")
+	if !strings.Contains(doGitOut, "Recommended command set:") {
+		t.Fatalf("expected do-git output, got %q", doGitOut)
+	}
 
 	repoRequiredCases := [][]string{
 		{"commit", "--provider", "mock"},
 		{"map"},
 		{"why", "Add", "--provider", "mock"},
+		{"compare", "main", "HEAD", "--provider", "mock"},
 		{"explain", "commit", "HEAD", "--provider", "mock"},
 		{"explain", "file", "README.md", "--provider", "mock"},
 		{"explain", "history", "main..HEAD", "--provider", "mock"},

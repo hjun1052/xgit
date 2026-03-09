@@ -196,6 +196,8 @@ var reservedAliasNames = map[string]bool{
 	"pr-split":      true,
 	"deadcode":      true,
 	"hist-debug":    true,
+	"compare":       true,
+	"do-git":        true,
 	"explain":       true,
 	"why":           true,
 	"map":           true,

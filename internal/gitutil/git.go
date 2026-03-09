@@ -59,6 +59,34 @@ func RangeDiff(r string) (string, error) {
 	return runGit("diff", r)
 }
 
+func CompareDiff(left, right string, paths []string) (string, error) {
+	left = strings.TrimSpace(left)
+	right = strings.TrimSpace(right)
+	if left == "" && right == "" {
+		return "", errors.New("comparison target is empty")
+	}
+
+	args := []string{"diff"}
+	switch {
+	case left != "" && right != "":
+		args = append(args, left, right)
+	case left != "":
+		if strings.Contains(left, "..") {
+			args = append(args, left)
+		} else {
+			args = append(args, left, "HEAD")
+		}
+	default:
+		args = append(args, "HEAD", right)
+	}
+
+	if len(paths) > 0 {
+		args = append(args, "--")
+		args = append(args, paths...)
+	}
+	return runGit(args...)
+}
+
 func BaseDiff(base string) (string, error) {
 	if strings.TrimSpace(base) == "" {
 		base = "main"
@@ -132,6 +160,36 @@ func CurrentBranch() (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
+}
+
+func ListRemotes() ([]string, error) {
+	out, err := runGit("remote")
+	if err != nil {
+		return nil, err
+	}
+	return splitNonEmptyLines(out), nil
+}
+
+func RevisionExists(rev string) (bool, error) {
+	rev = strings.TrimSpace(rev)
+	if rev == "" {
+		return false, nil
+	}
+
+	cmd := exec.Command("git", "rev-parse", "--verify", "--quiet", rev)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if exitErr, ok := err.(*exec.ExitError); ok && exitErr.ExitCode() == 1 {
+			return false, nil
+		}
+		msg := strings.TrimSpace(stderr.String())
+		if msg == "" {
+			msg = err.Error()
+		}
+		return false, fmt.Errorf("git rev-parse --verify %s failed: %s", rev, msg)
+	}
+	return true, nil
 }
 
 func ResolveRevision(rev string) (string, error) {

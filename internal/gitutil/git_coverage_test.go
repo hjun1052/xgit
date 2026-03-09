@@ -54,10 +54,46 @@ func TestDiffAndTrackingHelpers(t *testing.T) {
 		if strings.TrimSpace(rangeDiff) == "" {
 			t.Fatalf("expected non-empty range diff")
 		}
+		compareRange, err := CompareDiff("HEAD~1..HEAD", "", nil)
+		if err != nil {
+			t.Fatalf("CompareDiff(range) failed: %v", err)
+		}
+		if strings.TrimSpace(compareRange) == "" {
+			t.Fatalf("expected non-empty compare diff for range")
+		}
 
 		baseBranch, err := CurrentBranch()
 		if err != nil {
 			t.Fatalf("CurrentBranch failed: %v", err)
+		}
+		remotes, err := ListRemotes()
+		if err != nil {
+			t.Fatalf("ListRemotes failed: %v", err)
+		}
+		if len(remotes) != 0 {
+			t.Fatalf("expected no remotes in temp repo, got %v", remotes)
+		}
+		exists, err := RevisionExists(baseBranch)
+		if err != nil {
+			t.Fatalf("RevisionExists(%s) failed: %v", baseBranch, err)
+		}
+		if !exists {
+			t.Fatalf("expected current branch revision %q to exist", baseBranch)
+		}
+		exists, err = RevisionExists("origin/main")
+		if err != nil {
+			t.Fatalf("RevisionExists(origin/main) failed: %v", err)
+		}
+		if exists {
+			t.Fatalf("did not expect origin/main to exist before a remote is configured")
+		}
+		runCmd(t, dir, "git", "remote", "add", "origin", "https://example.com/demo.git")
+		remotes, err = ListRemotes()
+		if err != nil {
+			t.Fatalf("ListRemotes after add failed: %v", err)
+		}
+		if len(remotes) != 1 || remotes[0] != "origin" {
+			t.Fatalf("expected origin remote, got %v", remotes)
 		}
 		if err := CheckoutBranch("feature", "", false); err != nil {
 			t.Fatalf("CheckoutBranch failed: %v", err)
@@ -72,6 +108,13 @@ func TestDiffAndTrackingHelpers(t *testing.T) {
 		}
 		if !strings.Contains(baseDiff, "feature") {
 			t.Fatalf("expected base diff to include feature change, got: %s", baseDiff)
+		}
+		compareDiff, err := CompareDiff(baseBranch, "HEAD", []string{"a.txt"})
+		if err != nil {
+			t.Fatalf("CompareDiff(revs) failed: %v", err)
+		}
+		if !strings.Contains(compareDiff, "feature") {
+			t.Fatalf("expected compare diff to include feature change, got: %s", compareDiff)
 		}
 		changed, err := BaseChangedFiles(baseBranch)
 		if err != nil {
@@ -92,6 +135,9 @@ func TestDiffAndTrackingHelpers(t *testing.T) {
 		split := splitNonEmptyLines("a\n\nb\n")
 		if len(split) != 2 || split[0] != "a" || split[1] != "b" {
 			t.Fatalf("unexpected splitNonEmptyLines output: %v", split)
+		}
+		if _, err := CompareDiff("", "", nil); err == nil {
+			t.Fatalf("expected CompareDiff empty target error")
 		}
 	})
 }

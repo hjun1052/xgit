@@ -93,4 +93,14 @@ func TestCommandFlagDefaults(t *testing.T) {
 			t.Fatalf("expected hist-debug --flaky-retries default 3, got %d", got)
 		}
 	})
+
+	t.Run("compare defaults", func(t *testing.T) {
+		c := newCompareCommand()
+		if got, _ := c.Flags().GetString("format"); got != "md" {
+			t.Fatalf("expected compare --format default md, got %q", got)
+		}
+		if got, _ := c.Flags().GetStringArray("path"); len(got) != 0 {
+			t.Fatalf("expected compare --path default empty, got %v", got)
+		}
+	})
 }
