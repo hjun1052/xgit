@@ -103,4 +103,20 @@ func TestCommandFlagDefaults(t *testing.T) {
 			t.Fatalf("expected compare --path default empty, got %v", got)
 		}
 	})
+
+	t.Run("update defaults", func(t *testing.T) {
+		c := newUpdateCommand()
+		if got, _ := c.Flags().GetString("repo"); got != "hjun1052/xgit" {
+			t.Fatalf("expected update --repo default hjun1052/xgit, got %q", got)
+		}
+		if got, _ := c.Flags().GetString("version"); got != "latest" {
+			t.Fatalf("expected update --version default latest, got %q", got)
+		}
+		if got, _ := c.Flags().GetBool("check"); got {
+			t.Fatalf("expected update --check default false")
+		}
+		if got, _ := c.Flags().GetBool("yes"); got {
+			t.Fatalf("expected update --yes default false")
+		}
+	})
 }

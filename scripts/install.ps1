@@ -4,11 +4,15 @@ param(
   [string]$BinDir = $(if ($env:XGIT_BIN_DIR) { $env:XGIT_BIN_DIR } else { Join-Path $HOME ".xgit\bin" }),
   [string]$Provider = $(if ($env:XGIT_PROVIDER) { $env:XGIT_PROVIDER } else { "openai" }),
   [string]$ApiKeyEnv = $(if ($env:XGIT_API_KEY_ENV) { $env:XGIT_API_KEY_ENV } else { "" }),
+  [string]$GuidedSetup = $(if ($env:XGIT_GUIDED_SETUP) { $env:XGIT_GUIDED_SETUP } else { "auto" }),
+  [switch]$ForceGuidedSetup,
+  [switch]$NoGuidedSetup,
   [switch]$SkipInit
 )
 
 $ErrorActionPreference = "Stop"
 $script:ShowStarReminder = $false
+$script:InitMode = "skipped"
 
 function Get-RepoUrl {
   param([string]$Repo)
@@ -57,7 +61,8 @@ function Show-SetupGuide {
   param(
     [string]$Provider,
     [string]$ApiKeyEnv,
-    [bool]$SkipInit
+    [bool]$SkipInit,
+    [string]$InitMode
   )
 
   Write-Host ""
@@ -66,10 +71,27 @@ function Show-SetupGuide {
   Write-Host "   xgit version"
   Write-Host ""
   Write-Host "2) Provider setup"
-  if (-not $SkipInit) {
-    Write-Host "   Already initialized with provider: $Provider"
+  switch ($InitMode) {
+    "wizard" {
+      Write-Host "   Already initialized via guided setup."
+    }
+    "non-interactive" {
+      Write-Host "   Initialized with defaults (provider: $Provider)."
+    }
+    default {
+      Write-Host "   Run the guided setup:"
+      Write-Host "   xgit init --wizard"
+      Write-Host "   # or use defaults non-interactively:"
+      if ($ApiKeyEnv) {
+        Write-Host "   xgit init --provider $Provider --api-key-env $ApiKeyEnv --non-interactive"
+      }
+      else {
+        Write-Host "   xgit init --provider $Provider --non-interactive"
+      }
+    }
   }
-  else {
+
+  if ($SkipInit) {
     if ($ApiKeyEnv) {
       Write-Host "   xgit init --provider $Provider --api-key-env $ApiKeyEnv --non-interactive"
     }
@@ -78,6 +100,7 @@ function Show-SetupGuide {
     }
   }
   Write-Host "   # examples"
+  Write-Host "   xgit init --wizard"
   Write-Host "   xgit config set provider codex-cli"
   Write-Host "   xgit config set provider openai"
   Write-Host "   xgit config set api-key-env openai OPENAI_API_KEY"
@@ -98,6 +121,66 @@ function Show-StarReminder {
     Write-Host ""
     Write-Host "⭐ Want to support xgit? Please star here: $(Get-RepoUrl -Repo $Repo)"
   }
+}
+
+function Should-RunGuidedSetup {
+  param([string]$Mode)
+
+  switch -Regex ($Mode.ToLowerInvariant()) {
+    "^(1|true|yes|y|always)$" { return $true }
+    "^(0|false|no|n|never)$" { return $false }
+    "^(auto)?$" {
+      try {
+        $answer = Read-Host "Run guided setup now? [Y/n]"
+      }
+      catch {
+        return $false
+      }
+      return -not ($answer -match '^(?i:n|no)$')
+    }
+    default {
+      throw "Invalid XGIT_GUIDED_SETUP value: $Mode (expected auto, always, or never)"
+    }
+  }
+}
+
+function Invoke-NonInteractiveInit {
+  param(
+    [string]$Executable,
+    [string]$Provider,
+    [string]$ApiKeyEnv
+  )
+
+  $args = @("init", "--provider", $Provider, "--non-interactive")
+  if ($ApiKeyEnv) {
+    $args += @("--api-key-env", $ApiKeyEnv)
+  }
+  & $Executable @args
+  $script:InitMode = "non-interactive"
+  Write-Host "Initial setup completed."
+}
+
+function Invoke-GuidedInit {
+  param(
+    [string]$Executable,
+    [string]$Provider,
+    [string]$ApiKeyEnv
+  )
+
+  $args = @("init", "--wizard", "--provider", $Provider)
+  if ($ApiKeyEnv) {
+    $args += @("--api-key-env", $ApiKeyEnv)
+  }
+  & $Executable @args
+  $script:InitMode = "wizard"
+  Write-Host "Guided setup completed."
+}
+
+if ($ForceGuidedSetup.IsPresent) {
+  $GuidedSetup = "always"
+}
+if ($NoGuidedSetup.IsPresent) {
+  $GuidedSetup = "never"
 }
 
 if ($Version -eq "latest") {
@@ -146,16 +229,16 @@ try {
   }
 
   if (-not $SkipInit) {
-    $args = @("init", "--provider", $Provider, "--non-interactive")
-    if ($ApiKeyEnv) {
-      $args += @("--api-key-env", $ApiKeyEnv)
+    if (Should-RunGuidedSetup -Mode $GuidedSetup) {
+      Invoke-GuidedInit -Executable $dest -Provider $Provider -ApiKeyEnv $ApiKeyEnv
     }
-    & $dest @args
-    Write-Host "Initial setup completed."
+    else {
+      Invoke-NonInteractiveInit -Executable $dest -Provider $Provider -ApiKeyEnv $ApiKeyEnv
+    }
   }
 
   Prompt-Star -Repo $Repo
-  Show-SetupGuide -Provider $Provider -ApiKeyEnv $ApiKeyEnv -SkipInit ([bool]$SkipInit)
+  Show-SetupGuide -Provider $Provider -ApiKeyEnv $ApiKeyEnv -SkipInit ([bool]$SkipInit) -InitMode $script:InitMode
   Show-StarReminder -Repo $Repo
 }
 finally {

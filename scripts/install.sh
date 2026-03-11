@@ -6,8 +6,10 @@ VERSION="${XGIT_VERSION:-latest}"
 BIN_DIR="${XGIT_BIN_DIR:-$HOME/.local/bin}"
 PROVIDER="${XGIT_PROVIDER:-openai}"
 API_KEY_ENV="${XGIT_API_KEY_ENV:-}"
+GUIDED_SETUP="${XGIT_GUIDED_SETUP:-auto}"
 RUN_INIT=1
 STAR_REMINDER=0
+INIT_MODE="skipped"
 
 usage() {
   cat <<USAGE
@@ -19,10 +21,12 @@ Usage: install.sh [options]
   --bin-dir <dir>            Install directory (default: $BIN_DIR)
   --provider <name>          Init provider (default: $PROVIDER)
   --api-key-env <ENV_NAME>   Init API key env var name
+  --guided-setup             Force interactive guided setup after install
+  --no-guided-setup          Skip the guided setup prompt and use defaults
   --skip-init                Skip initial xgit config
   -h, --help                 Show help
 
-Env vars: XGIT_REPO, XGIT_VERSION, XGIT_BIN_DIR, XGIT_PROVIDER, XGIT_API_KEY_ENV
+Env vars: XGIT_REPO, XGIT_VERSION, XGIT_BIN_DIR, XGIT_PROVIDER, XGIT_API_KEY_ENV, XGIT_GUIDED_SETUP
 USAGE
 }
 
@@ -83,9 +87,25 @@ print_setup_guide() {
   echo "   xgit version"
   echo
   echo "2) Provider setup"
-  if [ "$RUN_INIT" -eq 1 ]; then
-    echo "   Already initialized with provider: $PROVIDER"
-  else
+  case "$INIT_MODE" in
+    wizard)
+      echo "   Already initialized via guided setup."
+      ;;
+    non-interactive)
+      echo "   Initialized with defaults (provider: $PROVIDER)."
+      ;;
+    *)
+      echo "   Run the guided setup:"
+      echo "   xgit init --wizard"
+      echo "   # or use defaults non-interactively:"
+      if [ -n "$API_KEY_ENV" ]; then
+        echo "   xgit init --provider $PROVIDER --api-key-env $API_KEY_ENV --non-interactive"
+      else
+        echo "   xgit init --provider $PROVIDER --non-interactive"
+      fi
+      ;;
+  esac
+  if [ "$RUN_INIT" -eq 0 ]; then
     if [ -n "$API_KEY_ENV" ]; then
       echo "   xgit init --provider $PROVIDER --api-key-env $API_KEY_ENV --non-interactive"
     else
@@ -93,6 +113,7 @@ print_setup_guide() {
     fi
   fi
   echo "   # examples"
+  echo "   xgit init --wizard"
   echo "   xgit config set provider codex-cli"
   echo "   xgit config set provider openai"
   echo "   xgit config set api-key-env openai OPENAI_API_KEY"
@@ -104,6 +125,65 @@ print_setup_guide() {
   echo "   xgit review --base main"
   echo "   xgit merge"
   echo "   xgit hist-debug --good <good-rev> --bad HEAD --test \"go test ./...\""
+}
+
+should_run_guided_setup() {
+  case "$(printf "%s" "$GUIDED_SETUP" | tr '[:upper:]' '[:lower:]')" in
+    1|true|yes|y|always)
+      return 0
+      ;;
+    0|false|no|n|never)
+      return 1
+      ;;
+    auto|"")
+      if [ ! -r /dev/tty ]; then
+        return 1
+      fi
+      answer=""
+      printf "\nRun guided setup now? [Y/n]: " > /dev/tty
+      if ! read -r answer < /dev/tty; then
+        answer=""
+      fi
+      case "$(printf "%s" "$answer" | tr '[:upper:]' '[:lower:]')" in
+        n|no)
+          return 1
+          ;;
+        *)
+          return 0
+          ;;
+      esac
+      ;;
+    *)
+      echo "Invalid XGIT_GUIDED_SETUP value: $GUIDED_SETUP" >&2
+      echo "Expected one of: auto, always, never" >&2
+      exit 1
+      ;;
+  esac
+}
+
+run_non_interactive_init() {
+  if [ -n "$API_KEY_ENV" ]; then
+    "$BIN_DIR/xgit" init --provider "$PROVIDER" --api-key-env "$API_KEY_ENV" --non-interactive
+  else
+    "$BIN_DIR/xgit" init --provider "$PROVIDER" --non-interactive
+  fi
+  INIT_MODE="non-interactive"
+  echo "Initial setup completed."
+}
+
+run_guided_init() {
+  if [ ! -r /dev/tty ]; then
+    echo "Guided setup requires a terminal; falling back to non-interactive init." >&2
+    run_non_interactive_init
+    return
+  fi
+  if [ -n "$API_KEY_ENV" ]; then
+    "$BIN_DIR/xgit" init --wizard --provider "$PROVIDER" --api-key-env "$API_KEY_ENV" < /dev/tty > /dev/tty
+  else
+    "$BIN_DIR/xgit" init --wizard --provider "$PROVIDER" < /dev/tty > /dev/tty
+  fi
+  INIT_MODE="wizard"
+  echo "Guided setup completed."
 }
 
 while [ "$#" -gt 0 ]; do
@@ -118,6 +198,10 @@ while [ "$#" -gt 0 ]; do
       PROVIDER="$2"; shift 2 ;;
     --api-key-env)
       API_KEY_ENV="$2"; shift 2 ;;
+    --guided-setup)
+      GUIDED_SETUP="always"; shift ;;
+    --no-guided-setup)
+      GUIDED_SETUP="never"; shift ;;
     --skip-init)
       RUN_INIT=0; shift ;;
     -h|--help)
@@ -200,13 +284,11 @@ case ":$PATH:" in
 esac
 
 if [ "$RUN_INIT" -eq 1 ]; then
-  INIT_ARGS="--provider $PROVIDER --non-interactive"
-  if [ -n "$API_KEY_ENV" ]; then
-    INIT_ARGS="$INIT_ARGS --api-key-env $API_KEY_ENV"
+  if should_run_guided_setup; then
+    run_guided_init
+  else
+    run_non_interactive_init
   fi
-  # shellcheck disable=SC2086
-  "$BIN_DIR/xgit" init $INIT_ARGS
-  echo "Initial setup completed."
 fi
 
 prompt_star

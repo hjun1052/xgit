@@ -7,6 +7,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-03-11
+
+### Added
+- `xgit update` for release checks and self-updates on macOS/Linux.
+- Guided first-run setup via `xgit init --wizard` with numbered prompts and readiness hints.
+
 ## [0.1.3] - 2026-03-10
 
 ### Added

@@ -186,6 +186,7 @@ var reservedAliasNames = map[string]bool{
 	"alias":         true,
 	"init":          true,
 	"version":       true,
+	"update":        true,
 	"commit":        true,
 	"auto":          true,
 	"enhance":       true,

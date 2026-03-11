@@ -26,7 +26,7 @@ func TestNewRootCommandRegistersCoreCommandsAndFlags(t *testing.T) {
 	}
 
 	required := []string{
-		"config", "alias", "init", "version", "commit", "auto", "enhance",
+		"config", "alias", "init", "version", "update", "commit", "auto", "enhance",
 		"review", "merge", "rebase", "safe-refactor", "pr-split", "deadcode",
 		"hist-debug", "compare", "do-git", "explain", "why", "map", "test-fix", "doc", "feature",
 		"repo", "sync", "doctor",
