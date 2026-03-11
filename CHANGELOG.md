@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-03-11
+
+### Fixed
+- Made the self-update executable replacement test host-independent so CI passes consistently on Windows runners.
+
 ## [0.1.4] - 2026-03-11
 
 ### Added
