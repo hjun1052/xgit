@@ -1,17 +1,11 @@
 package workflow
 
 import (
-	"archive/tar"
-	"archive/zip"
-	"bytes"
-	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -36,12 +30,10 @@ type githubRelease struct {
 }
 
 var (
-	updateHTTPClient      = http.DefaultClient
-	updateAPIBaseURL      = "https://api.github.com"
-	updateRuntimeGOOS     = runtime.GOOS
-	updateRuntimeGOARCH   = runtime.GOARCH
-	currentExecutablePath = os.Executable
-	applyDownloadedBinary = replaceCurrentExecutable
+	updateHTTPClient    = http.DefaultClient
+	updateAPIBaseURL    = "https://api.github.com"
+	updateRuntimeGOOS   = runtime.GOOS
+	updateRuntimeGOARCH = runtime.GOARCH
 )
 
 func RunUpdate(ctx context.Context, opts UpdateOptions) error {
@@ -62,8 +54,7 @@ func RunUpdate(ctx context.Context, opts UpdateOptions) error {
 	currentVersion := normalizeVersion(versionpkg.Version)
 	targetVersion := normalizeVersion(release.TagName)
 	assetName := expectedReleaseAssetName(targetVersion)
-	assetURL, err := findReleaseAssetURL(release, assetName)
-	if err != nil {
+	if err := ensureReleaseAssetExists(release, assetName); err != nil {
 		return err
 	}
 
@@ -80,36 +71,7 @@ func RunUpdate(ctx context.Context, opts UpdateOptions) error {
 		return nil
 	}
 
-	if !opts.AutoApply {
-		ok, err := requestApplyApproval("Install update now? [y/N]: ")
-		if err != nil {
-			return err
-		}
-		if !ok {
-			fmt.Println("Update skipped.")
-			return nil
-		}
-	}
-
-	binaryPath := opts.CurrentPath
-	if strings.TrimSpace(binaryPath) == "" {
-		binaryPath, err = currentExecutablePath()
-		if err != nil {
-			return fmt.Errorf("resolve current executable: %w", err)
-		}
-	}
-
-	binaryBytes, err := downloadReleaseBinary(ctx, assetURL)
-	if err != nil {
-		return err
-	}
-	if err := applyDownloadedBinary(binaryPath, binaryBytes); err != nil {
-		return err
-	}
-
-	fmt.Printf("Updated xgit from %s to %s\n", versionpkg.Version, release.TagName)
-	fmt.Printf("Installed binary: %s\n", binaryPath)
-	return nil
+	return fmt.Errorf("automatic self-update is disabled until release authenticity verification is implemented; download and verify %s manually from the project releases", assetName)
 }
 
 func fetchRelease(ctx context.Context, repo, releaseVersion string) (githubRelease, error) {
@@ -155,111 +117,13 @@ func expectedReleaseAssetName(version string) string {
 	return fmt.Sprintf("xgit_%s_%s_%s.%s", strings.TrimPrefix(version, "v"), updateRuntimeGOOS, updateRuntimeGOARCH, ext)
 }
 
-func findReleaseAssetURL(release githubRelease, expectedName string) (string, error) {
+func ensureReleaseAssetExists(release githubRelease, expectedName string) error {
 	for _, asset := range release.Assets {
 		if asset.Name == expectedName {
-			return asset.BrowserDownloadURL, nil
+			return nil
 		}
 	}
-	return "", fmt.Errorf("release %s does not contain asset %s", release.TagName, expectedName)
-}
-
-func downloadReleaseBinary(ctx context.Context, assetURL string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, assetURL, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", "xgit/"+normalizeVersion(versionpkg.Version))
-
-	resp, err := updateHTTPClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("update download failed (%d): %s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-
-	archiveBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	if updateRuntimeGOOS == "windows" {
-		return extractBinaryFromZip(archiveBytes)
-	}
-	return extractBinaryFromTarGz(archiveBytes)
-}
-
-func extractBinaryFromTarGz(archiveBytes []byte) ([]byte, error) {
-	gzr, err := gzip.NewReader(bytes.NewReader(archiveBytes))
-	if err != nil {
-		return nil, err
-	}
-	defer gzr.Close()
-
-	tr := tar.NewReader(gzr)
-	for {
-		hdr, err := tr.Next()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		if filepath.Base(hdr.Name) != "xgit" {
-			continue
-		}
-		return io.ReadAll(tr)
-	}
-	return nil, fmt.Errorf("archive did not contain xgit binary")
-}
-
-func extractBinaryFromZip(archiveBytes []byte) ([]byte, error) {
-	zr, err := zip.NewReader(bytes.NewReader(archiveBytes), int64(len(archiveBytes)))
-	if err != nil {
-		return nil, err
-	}
-	for _, file := range zr.File {
-		base := strings.ToLower(filepath.Base(file.Name))
-		if base != "xgit.exe" && base != "xgit" {
-			continue
-		}
-		rc, err := file.Open()
-		if err != nil {
-			return nil, err
-		}
-		defer rc.Close()
-		return io.ReadAll(rc)
-	}
-	return nil, fmt.Errorf("archive did not contain xgit.exe binary")
-}
-
-func replaceCurrentExecutable(targetPath string, binaryBytes []byte) error {
-	if updateRuntimeGOOS == "windows" {
-		return fmt.Errorf("automatic self-update is not supported on windows yet; use scripts/install.ps1")
-	}
-
-	dir := filepath.Dir(targetPath)
-	tmp, err := os.CreateTemp(dir, "xgit-update-*")
-	if err != nil {
-		return err
-	}
-	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
-
-	if _, err := tmp.Write(binaryBytes); err != nil {
-		_ = tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmpPath, 0o755); err != nil {
-		return err
-	}
-	return os.Rename(tmpPath, targetPath)
+	return fmt.Errorf("release %s does not contain asset %s", release.TagName, expectedName)
 }
 
 func isUpdateAvailable(current, target string) bool {

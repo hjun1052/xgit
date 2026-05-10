@@ -159,7 +159,7 @@ In short: **xgit is not a new VCS**. It is a practical AI layer over the Git you
   - `xgit test-fix`: propose and validate fixes for failing tests
   - `xgit doc`: generate/update project docs
   - `xgit auto`: state-aware automation (conflict/test/diff driven)
-  - `xgit update`: check the latest release and self-update on macOS/Linux
+  - `xgit update`: check the latest release; automatic self-update is disabled until releases are authenticity-verified
 
 - **Workflow scaling**
   - `xgit alias`: compose multiple xgit commands into one reusable command

@@ -7,6 +7,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Security
+- Disabled automatic `xgit update` binary replacement until release authenticity verification is implemented.
+
 ## [0.1.5] - 2026-03-11
 
 ### Fixed

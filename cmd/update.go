@@ -15,7 +15,7 @@ func newUpdateCommand() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "update",
-		Short: "Check for updates and optionally self-update xgit",
+		Short: "Check for xgit release updates",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return workflow.RunUpdate(context.Background(), workflow.UpdateOptions{
 				Repo:        repo,
@@ -28,8 +28,8 @@ func newUpdateCommand() *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&repo, "repo", "hjun1052/xgit", "GitHub repository in owner/name format")
-	cmd.Flags().StringVar(&releaseVersion, "version", "latest", "Release tag to install (default: latest)")
+	cmd.Flags().StringVar(&releaseVersion, "version", "latest", "Release tag to check (default: latest)")
 	cmd.Flags().BoolVar(&checkOnly, "check", false, "Only check whether an update is available")
-	cmd.Flags().BoolVar(&autoApply, "yes", false, "Install the update without prompting")
+	cmd.Flags().BoolVar(&autoApply, "yes", false, "Deprecated; automatic self-update is disabled")
 	return cmd
 }
